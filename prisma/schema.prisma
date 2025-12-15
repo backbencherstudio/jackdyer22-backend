@@ -1,0 +1,120 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id String @id @default(cuid())
+
+  email    String  @unique
+  password String?
+  gender   String?
+  old      String?
+  height   String?
+  Weight   String?
+  name     String?
+  bio      String?
+
+  avatar String?
+
+  //profile
+  timezone String?
+
+  //parmitions
+  notificationAccess Boolean @default(true)
+  emailAccess        Boolean @default(true)
+
+  type userStatus @default(user)
+
+  isSubscriber Boolean @default(false)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  account   Account?
+  sessions  Session[]
+  files     File[]
+
+  @@map("users")
+}
+
+model Account {
+  id String @id @default(cuid())
+
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  stripePriceId        String?
+  stripeProductId      String?
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("account")
+}
+
+enum userStatus {
+  user
+  admin
+}
+
+model Session {
+  id String @id @default(cuid())
+
+  category SessionCategory
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  timerDuration Float?
+  shotsRest     Float?
+  shotsCount    Float?
+  videoLength   Float?
+
+  comments String?
+
+  files File[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sessions")
+}
+
+enum SessionCategory {
+  photos
+  videos
+  posing
+}
+
+model File {
+  id String @id @default(cuid())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  sessionId String?
+  session   Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  fileName      String
+  fileUrl       String
+  fileType      String?
+  fileSize      Int?
+  fileExtension String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("message_files")
+}
