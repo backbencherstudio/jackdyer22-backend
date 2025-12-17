@@ -2,7 +2,12 @@ import { FastifyInstance } from "fastify";
 
 import { upload } from "../../../config/storage.config";
 import { verifyUser } from "../../../middleware/auth.middleware";
-import { createSession, deleteSession, updateSession } from "./session.controllers";
+import {
+  createSession,
+  deleteSession,
+  updateSession,
+  getAllSessions
+} from "./session.controllers";
 
 const sessionRoutes = (fastify: FastifyInstance) => {
   fastify.post(
@@ -16,7 +21,7 @@ const sessionRoutes = (fastify: FastifyInstance) => {
   fastify.delete(
     "/delete/:sessionId",
     {
-      preHandler: [verifyUser("user", "admin"), upload.array("files")],
+      preHandler: [verifyUser("user"), upload.array("files")],
     },
     deleteSession
   );
@@ -24,9 +29,17 @@ const sessionRoutes = (fastify: FastifyInstance) => {
   fastify.patch(
     "/update/:sessionId",
     {
-      preHandler: [verifyUser("user", "admin"), upload.array("files")],
+      preHandler: [verifyUser("user"), upload.array("files")],
     },
     updateSession
+  );
+
+  fastify.get(
+    "/get-all-session",
+    {
+      preHandler: [verifyUser("user")],
+    },
+    getAllSessions
   );
 };
 

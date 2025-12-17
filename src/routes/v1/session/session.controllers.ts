@@ -277,3 +277,97 @@ export const updateSession = async (request, reply) => {
     });
   }
 };
+
+export const getAllSessions = async (request, reply) => {
+  try {
+    const prisma = request.server.prisma;
+    const userId = request.user.id;
+
+    const {
+      category,
+      page = 1,
+      limit = 10,
+    } = request.query;
+    // "photos" | "videos" | "posing";
+
+    const pageNumber = Number(page);
+    const pageSize = Number(limit);
+    const skip = (pageNumber - 1) * pageSize;
+
+    const [files, totalFiles] = await Promise.all([
+      prisma.file.findMany({
+        where: {
+          userId,
+          ...(category && {
+            session: {
+              category,
+            },
+          }),
+        },
+        select: {
+          fileUrl: true,
+          session: {
+            select: {
+              createdAt: true,
+            },
+          },
+        },
+        orderBy: {
+          session: {
+            createdAt: "desc",
+          },
+        },
+        skip,
+        take: pageSize,
+      }),
+
+      prisma.file.count({
+        where: {
+          userId,
+          ...(category && {
+            session: {
+              category,
+            },
+          }),
+        },
+      }),
+    ]);
+
+    const groupedByDate = {};
+
+    files.forEach((file) => {
+      const date = file.session.createdAt.toISOString().split("T")[0];
+
+      if (!groupedByDate[date]) {
+        groupedByDate[date] = [];
+      }
+
+      groupedByDate[date].push(getImageUrl(file.fileUrl));
+    });
+
+    const data = Object.entries(groupedByDate).map(([date, urls]) => ({
+      date,
+      urls,
+    }));
+
+    return reply.code(200).send({
+      success: true,
+      data,
+      pagination: {
+        page: pageNumber,
+        limit: pageSize,
+        totalFiles,
+        totalPages: Math.ceil(totalFiles / pageSize),
+        hasNextPage: skip + pageSize < totalFiles,
+      },
+    });
+  } catch (error) {
+    request.log.error(error);
+
+    return reply.code(500).send({
+      success: false,
+      message: "Internal Server Error",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+};
